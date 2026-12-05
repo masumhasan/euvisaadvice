@@ -1,13 +1,53 @@
 import path from "node:path";
 import type { NextConfig } from "next";
 
+const backend = (() => {
+  try {
+    return new URL(process.env.NEXT_PUBLIC_BACKEND_URL ?? "http://localhost:5000");
+  } catch {
+    return null;
+  }
+})();
+
+/** Academy covers are served by the backend media route, so next/image must trust that host. */
+const backendImagePatterns = backend
+  ? [
+      {
+        protocol: backend.protocol.replace(":", "") as "http" | "https",
+        hostname: backend.hostname,
+        ...(backend.port ? { port: backend.port } : {}),
+        pathname: "/api/academy/media/**",
+      },
+    ]
+  : [];
+
+const isDev = process.env.NODE_ENV !== "production";
+
+/**
+ * In development, also trust the local backend ports this project uses. The env file can change while
+ * `next dev` is running, but this config is only read at startup, so relying on the env var alone
+ * breaks cover images ("hostname localhost is not configured") until a restart.
+ */
+const localDevPatterns = isDev
+  ? ["5000", "5055", "3005"].map((port) => ({
+      protocol: "http" as const,
+      hostname: "localhost",
+      port,
+      pathname: "/api/academy/media/**",
+    }))
+  : [];
+
+/** Next blocks image hosts that resolve to local IPs; allow it in dev, or when the backend itself is local. */
+const backendIsLocal = isDev || (backend ? ["localhost", "127.0.0.1"].includes(backend.hostname) : false);
+
 const nextConfig: NextConfig = {
   // Pin the Turbopack root to this app. The parent folder (mathias/) holds several repos and
   // no package.json, so Next infers it as the root and then fails to resolve "tailwindcss/..."
   // CSS imports (node_modules lives here, not in the parent).
   turbopack: { root: path.resolve(__dirname) },
   images: {
-    remotePatterns: [{ protocol: "https", hostname: "lh3.googleusercontent.com" }],
+    remotePatterns: [{ protocol: "https", hostname: "lh3.googleusercontent.com" }, ...backendImagePatterns, ...localDevPatterns],
+    dangerouslyAllowLocalIP: backendIsLocal,
   },
 };
 

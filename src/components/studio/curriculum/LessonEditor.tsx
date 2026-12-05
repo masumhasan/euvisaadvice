@@ -1,156 +1,123 @@
-import { Icon } from "@/components/ui/Icon";
-import {
-  KIND_TO_FORMAT,
-  LESSON_FORMATS,
-  LESSON_VIDEO,
-  type BuilderLesson,
-} from "@/constants/mock/curriculumBuilder";
-import { LessonAssets } from "./LessonAssets";
-import { LessonCommentary } from "./LessonCommentary";
-import { LessonVideoAsset } from "./LessonVideoAsset";
+"use client";
 
-const SWITCH =
-  "w-11 h-6 bg-primary rounded-full relative transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary";
+import { useState } from "react";
+import { Button } from "@/components/ui/Button";
+import { admin } from "@/lib/studio";
+import type { AdminLesson } from "@/types/academy";
+import { Field, INPUT_CLASS, Toggle } from "../forms/Field";
+import { PairListEditor, StringListEditor } from "../forms/ListEditors";
+import { LessonVideoPicker } from "./LessonVideoPicker";
+import { MarkdownPreview } from "./MarkdownPreview";
+import { QuizEditor } from "./QuizEditor";
+import type { CurriculumOps } from "./types";
 
-interface LessonEditorProps {
-  courseId: string;
-  lesson: BuilderLesson;
-  title: string;
-  onTitleChange: (title: string) => void;
-  commentaryHtml: string;
-  /** Changing this remounts the editor with fresh content (lesson switch / discard). */
-  commentaryKey: string;
-  onCommentaryChange: (html: string) => void;
-  onSave: () => void;
-  onDiscard: () => void;
-  revision: number;
-}
+/** Inline editor for one lesson: details, Markdown body with live preview, video file, or quiz. */
+export function LessonEditor({ lesson, ops }: { lesson: AdminLesson; ops: CurriculumOps }) {
+  const [title, setTitle] = useState(lesson.title);
+  const [freePreview, setFreePreview] = useState(lesson.freePreview);
+  const [minutes, setMinutes] = useState(lesson.durationSec ? String(Math.round(lesson.durationSec / 60)) : "");
+  const [body, setBody] = useState(lesson.body ?? "");
+  const [assetId, setAssetId] = useState<string | null>(lesson.assetId ?? null);
+  const [audioAssetId, setAudioAssetId] = useState<string | null>(lesson.audioAssetId ?? null);
+  const [hook, setHook] = useState(lesson.hook ?? "");
+  const [points, setPoints] = useState<string[]>(lesson.points ?? []);
+  const [mistake, setMistake] = useState(lesson.mistake ?? "");
+  const [checklist, setChecklist] = useState<string[]>(lesson.checklist ?? []);
+  const [sources, setSources] = useState<{ title: string; url: string }[]>(lesson.sources ?? []);
+  const [invalid, setInvalid] = useState<string | null>(null);
 
-export function LessonEditor({
-  courseId,
-  lesson,
-  title,
-  onTitleChange,
-  commentaryHtml,
-  commentaryKey,
-  onCommentaryChange,
-  onSave,
-  onDiscard,
-  revision,
-}: LessonEditorProps) {
-  const format = KIND_TO_FORMAT[lesson.kind];
-  const formatLabel = format.replace(/ \(.*\)$/, "");
+  async function save() {
+    const mins = minutes.trim() === "" ? 0 : Number(minutes);
+    if (!title.trim()) return setInvalid("Title is required.");
+    if (!Number.isFinite(mins) || mins < 0 || mins > 1440) return setInvalid("Duration must be between 0 and 1440 minutes.");
+    const badSource = sources.find((s) => s.title.trim() && !/^https?:\/\//i.test(s.url.trim()));
+    if (badSource) return setInvalid(`The link for "${badSource.title}" must start with http:// or https://.`);
+    setInvalid(null);
+    const clean = (list: string[]) => list.map((s) => s.trim()).filter(Boolean);
+    const patch = {
+      title: title.trim(),
+      freePreview,
+      durationSec: Math.round(mins * 60),
+      ...(lesson.kind === "quiz"
+        ? {}
+        : {
+            body,
+            hook: hook.trim(),
+            points: clean(points),
+            mistake: mistake.trim(),
+            checklist: clean(checklist),
+            sources: sources.filter((s) => s.title.trim() && s.url.trim()).map((s) => ({ title: s.title.trim(), url: s.url.trim() })),
+          }),
+      ...(lesson.kind === "video" ? { assetId } : {}),
+      ...(lesson.kind === "article" || lesson.kind === "assignment" ? { audioAssetId } : {}),
+    };
+    if (await ops.mutate(() => admin(`/lessons/${lesson._id}`, { method: "PATCH", body: patch }))) ops.setEditingId(null);
+  }
 
   return (
-    <div className="bg-surface-level-1 rounded-xl p-space-lg shadow-md space-y-space-md">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm pb-space-sm">
-        <div className="flex items-center gap-space-xs">
-          <div className="w-8 h-8 rounded-lg bg-primary/20 flex items-center justify-center text-primary">
-            <Icon className="text-[20px]" filled name="movie" />
-          </div>
-          <div>
-            <span className="font-label-caps text-label-caps text-primary uppercase font-bold tracking-wider">Active Workspace</span>
-            <h2 className="font-title-card text-title-card text-text-primary">
-              Editing Lesson {lesson.number} • {formatLabel}
-            </h2>
-          </div>
+    <div className="bg-surface-level-2 border border-gold-hairline rounded-lg p-space-md space-y-space-md">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-space-md items-end">
+        <div className="md:col-span-2">
+          <Field htmlFor={`lt-${lesson._id}`} label="Lesson title" required>
+            <input className={INPUT_CLASS} id={`lt-${lesson._id}`} maxLength={200} onChange={(e) => setTitle(e.target.value)} value={title} />
+          </Field>
         </div>
-        <div className="flex items-center gap-space-xs self-start sm:self-auto">
-          <span className="font-label-code text-label-code text-text-muted text-[12px] flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full bg-status-success" /> Cloud Auto-Saved
-          </span>
-          <span className="text-text-muted">•</span>
-          <span className="font-label-code text-label-code text-text-muted text-[12px]">UUID: de-nat-{lesson.id.replace(".", "-0")}</span>
-        </div>
+        <Field htmlFor={`ld-${lesson._id}`} label="Duration (minutes)">
+          <input className={INPUT_CLASS} id={`ld-${lesson._id}`} inputMode="numeric" onChange={(e) => setMinutes(e.target.value)} value={minutes} />
+        </Field>
       </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-space-md">
-        <div className="md:col-span-8 flex flex-col gap-1.5">
-          <label className="font-label-interactive text-label-interactive text-text-secondary flex items-center justify-between" htmlFor="lesson-title">
-            <span>Lesson Title</span>
-            <span className="font-label-code text-label-code text-text-muted text-[11px]">Visible on syllabus</span>
-          </label>
-          <input
-            className="w-full bg-surface-container-low text-text-primary px-space-md py-2.5 rounded-lg font-body-default text-body-default focus:outline-none focus:ring-1 focus:ring-primary shadow-inner"
-            id="lesson-title"
-            onChange={(event) => onTitleChange(event.target.value)}
-            type="text"
-            value={title}
-          />
+      <label className="flex items-center gap-space-sm font-label-interactive text-label-interactive text-text-primary">
+        <Toggle checked={freePreview} label="Free preview" onChange={setFreePreview} />
+        Free preview (anyone can open this lesson)
+      </label>
+      {lesson.kind === "video" && (
+        <Field label="Video file">
+          <LessonVideoPicker assetId={assetId} onChange={setAssetId} />
+        </Field>
+      )}
+      {(lesson.kind === "article" || lesson.kind === "assignment") && (
+        <Field hint="Shown as “Listen to this lesson”. MP3 only." label="Audio narration">
+          <LessonVideoPicker assetId={audioAssetId} kind="audio" onChange={setAudioAssetId} />
+        </Field>
+      )}
+      {lesson.kind !== "quiz" && (
+        <div className="space-y-space-md border-t border-border-neutral pt-space-md">
+          <h4 className="font-title-card text-title-card text-text-primary">Lesson layout</h4>
+          <Field hint="One or two sentences that open the lesson. Markdown: **bold**, *italic*, `code`" htmlFor={`lh-${lesson._id}`} label="Hook">
+            <textarea className={INPUT_CLASS} id={`lh-${lesson._id}`} maxLength={2000} onChange={(e) => setHook(e.target.value)} rows={3} value={hook} />
+          </Field>
+          <Field hint="One bullet each; Markdown supported" label="Key points">
+            <StringListEditor addLabel="Add point" items={points} onChange={setPoints} />
+          </Field>
+          <Field hint="Shown as “The mistake that costs people months”" htmlFor={`lm-${lesson._id}`} label="Common mistake">
+            <textarea className={INPUT_CLASS} id={`lm-${lesson._id}`} maxLength={2000} onChange={(e) => setMistake(e.target.value)} rows={3} value={mistake} />
+          </Field>
+          <Field hint="Learners tick these off: “Do this before you move on”" label="Checklist">
+            <StringListEditor addLabel="Add checklist item" items={checklist} onChange={setChecklist} />
+          </Field>
+          <Field hint="Official references; links must start with http(s)://" label="Sources">
+            <PairListEditor addLabel="Add source" items={sources} keys={["title", "url"]} labels={["Source title", "https://…"]} onChange={setSources} />
+          </Field>
         </div>
-        <div className="md:col-span-4 flex flex-col gap-1.5">
-          <label className="font-label-interactive text-label-interactive text-text-secondary" htmlFor="lesson-format">
-            Lesson Format
-          </label>
-          <div className="relative">
-            <select
-              key={lesson.id}
-              className="w-full bg-surface-container-low text-text-primary px-space-md py-2.5 rounded-lg font-body-default text-body-default appearance-none focus:outline-none focus:ring-1 focus:ring-primary shadow-inner"
-              defaultValue={format}
-              id="lesson-format"
-            >
-              {LESSON_FORMATS.map((option) => (
-                <option key={option}>{option}</option>
-              ))}
-            </select>
-            <Icon className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none text-[18px]" name="expand_more" />
-          </div>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-space-sm bg-surface-level-2 p-space-sm rounded-lg">
-        {[
-          { title: "Free Public Preview", text: "Available prior to purchase", label: "Toggle Free Preview" },
-          { title: "Enforce Minimum Watch", text: "Required for module completion", label: "Toggle Minimum Watch" },
-        ].map((item) => (
-          <div key={item.title} className="flex items-center justify-between px-space-sm py-1.5">
-            <div className="flex flex-col">
-              <span className="font-label-interactive text-label-interactive text-text-primary">{item.title}</span>
-              <span className="font-body-muted text-body-muted text-[12px] text-text-muted">{item.text}</span>
+      )}
+      {lesson.kind !== "quiz" && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-space-md">
+          <Field htmlFor={`lb-${lesson._id}`} hint="Markdown supported" label={lesson.kind === "video" ? "Notes" : "Additional content"}>
+            <textarea className={`${INPUT_CLASS} font-mono text-sm`} id={`lb-${lesson._id}`} maxLength={60000} onChange={(e) => setBody(e.target.value)} rows={12} value={body} />
+          </Field>
+          <Field label="Preview">
+            <div className="bg-surface-level-1 rounded-lg p-space-md min-h-[16rem] max-h-[24rem] overflow-y-auto">
+              <MarkdownPreview source={body} />
             </div>
-            <button aria-label={item.label} aria-pressed className={SWITCH} type="button">
-              <span className="w-5 h-5 bg-surface-base rounded-full absolute right-0.5 top-0.5" />
-            </button>
-          </div>
-        ))}
-        <div className="flex items-center justify-between px-space-sm py-1.5">
-          <div className="flex flex-col">
-            <span className="font-label-interactive text-label-interactive text-text-primary">Estimated Duration</span>
-            <span className="font-label-code text-label-code text-primary">{LESSON_VIDEO.duration} (Scanned)</span>
-          </div>
-          <Icon className="text-text-muted text-[20px]" name="timer" />
+          </Field>
         </div>
+      )}
+      {invalid && <p className="font-body-muted text-body-muted text-status-danger" role="alert">{invalid}</p>}
+      <div className="flex gap-space-xs">
+        <Button disabled={ops.busy} onClick={() => void save()}>Save lesson</Button>
+        <Button onClick={() => ops.setEditingId(null)} variant="ghost">Close</Button>
       </div>
-
-      <LessonVideoAsset courseId={courseId} />
-
-      <LessonCommentary key={commentaryKey} initialHtml={commentaryHtml} onChange={onCommentaryChange} />
-
-      <LessonAssets />
-
-      <div className="pt-space-sm flex flex-col sm:flex-row items-center justify-between gap-space-md">
-        <div className="flex items-center gap-space-xs text-text-muted font-label-code text-label-code text-[12px]">
-          <Icon className="text-[18px] text-text-muted" name="history" />
-          <span>Revision {revision} saved 2 mins ago by Editorial Team</span>
-        </div>
-        <div className="flex items-center gap-space-sm w-full sm:w-auto justify-end">
-          <button
-            className="px-space-md py-2.5 rounded-lg bg-surface-container-high hover:bg-surface-variant text-text-secondary hover:text-text-primary font-label-interactive text-label-interactive transition-all"
-            onClick={onDiscard}
-            type="button"
-          >
-            Discard Changes
-          </button>
-          <button
-            className="px-space-lg py-2.5 rounded-lg bg-primary hover:bg-gold-hover text-surface-base font-label-interactive text-label-interactive transition-all flex items-center gap-2 shadow-lg shadow-primary/25 font-bold"
-            onClick={onSave}
-            type="button"
-          >
-            <Icon className="text-[18px]" name="check" />
-            <span>Save &amp; Update Lesson</span>
-          </button>
-        </div>
-      </div>
+      {lesson.kind === "quiz" && <QuizEditor lessonId={lesson._id} />}
     </div>
   );
 }

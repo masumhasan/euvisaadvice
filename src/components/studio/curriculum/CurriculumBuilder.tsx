@@ -1,154 +1,108 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { Icon } from "@/components/ui/Icon";
-import { BUILDER_MODULES, type BuilderLesson, type BuilderModule } from "@/constants/mock/curriculumBuilder";
-import { getInitialCommentary } from "@/lib/commentary";
-import { LessonEditor } from "./LessonEditor";
+import { useState } from "react";
+import { Button } from "@/components/ui/Button";
+import { ApiError } from "@/lib/api";
+import { admin, useAdmin } from "@/lib/studio";
+import type { AdminCourseDetail } from "@/types/academy";
+import { EmptyState, ErrorState, InlineError, Loading } from "../common/AsyncState";
+import { ConfirmDialog } from "../common/ConfirmDialog";
+import { Page } from "../common/PageHeader";
+import { useAction } from "../common/useAction";
+import { INPUT_CLASS } from "../forms/Field";
+import { CurriculumHeader } from "./CurriculumHeader";
 import { ModuleCard } from "./ModuleCard";
+import type { CurriculumOps } from "./types";
 
-function findLesson(modules: BuilderModule[], lessonId: string): BuilderLesson | undefined {
-  return modules.flatMap((module) => module.lessons).find((lesson) => lesson.id === lessonId);
-}
+type DeleteTarget = Parameters<CurriculumOps["askDelete"]>[0];
 
 export function CurriculumBuilder({ courseId }: { courseId: string }) {
-  const [modules, setModules] = useState<BuilderModule[]>(BUILDER_MODULES);
-  const [expanded, setExpanded] = useState<string[]>(["m0"]);
-  const [activeId, setActiveId] = useState("0.1");
-  const [draftTitle, setDraftTitle] = useState(() => findLesson(BUILDER_MODULES, "0.1")?.title ?? "");
-  const [revision, setRevision] = useState(4);
-  const nextLessonSeq = useRef(0);
-  /** Saved syllabus HTML per lesson; lessons not listed fall back to the default content. */
-  const [savedCommentary, setSavedCommentary] = useState<Record<string, string>>({});
-  /** Unsaved syllabus edits for the active lesson (null = untouched). */
-  const [commentaryDraft, setCommentaryDraft] = useState<string | null>(null);
-  const [editorVersion, setEditorVersion] = useState(0);
+  const { data, error, reload } = useAdmin<AdminCourseDetail>(`/courses/${courseId}`);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [moduleTitle, setModuleTitle] = useState("");
+  const [target, setTarget] = useState<DeleteTarget | null>(null);
+  const act = useAction();
+  const del = useAction();
+  // Set once the backend says students are enrolled: the next click confirms the erase.
+  const [force, setForce] = useState(false);
 
-  const activeLesson = findLesson(modules, activeId) ?? modules.flatMap((module) => module.lessons)[0];
+  if (!data) return <Page>{error ? <ErrorState error={error} onRetry={reload} /> : <Loading label="Loading curriculum…" />}</Page>;
+  const { course, modules } = data;
 
-  function selectLesson(lessonId: string) {
-    setActiveId(lessonId);
-    setDraftTitle(findLesson(modules, lessonId)?.title ?? "");
-    setCommentaryDraft(null);
+  const mutate: CurriculumOps["mutate"] = async (fn) => {
+    const ok = (await act.run(async () => { await fn(); return true; })) === true;
+    if (ok) reload();
+    return ok;
+  };
+  const ops: CurriculumOps = {
+    mutate,
+    busy: act.busy,
+    editingId,
+    setEditingId,
+    askDelete: (t) => { del.setError(null); setForce(false); setTarget(t); },
+  };
+
+  async function addModule(e: React.FormEvent) {
+    e.preventDefault();
+    const title = moduleTitle.trim();
+    if (title && (await mutate(() => admin(`/courses/${courseId}/modules`, { method: "POST", body: { title } })))) setModuleTitle("");
   }
 
-  function toggle(moduleId: string) {
-    setExpanded((current) =>
-      current.includes(moduleId) ? current.filter((id) => id !== moduleId) : [...current, moduleId],
-    );
-  }
-
-  function saveLesson() {
-    if (commentaryDraft !== null) {
-      setSavedCommentary((current) => ({ ...current, [activeId]: commentaryDraft }));
-      setCommentaryDraft(null);
+  async function confirmDelete() {
+    if (!target) return;
+    const path = target.kind === "module" ? `/modules/${target.id}` : `/lessons/${target.id}`;
+    const removed = await del.run(async () => {
+      try {
+        return await admin(`${path}${force ? "?confirm=1" : ""}`, { method: "DELETE" });
+      } catch (err) {
+        // Students are enrolled: show the backend's warning and ask again before erasing their progress.
+        if (err instanceof ApiError && err.code === "HAS_STUDENTS") setForce(true);
+        throw err;
+      }
+    });
+    if (removed !== undefined) {
+      setTarget(null);
+      setEditingId(null);
+      reload();
     }
-    setModules((current) =>
-      current.map((module) => ({
-        ...module,
-        lessons: module.lessons.map((lesson) => (lesson.id === activeId ? { ...lesson, title: draftTitle } : lesson)),
-      })),
-    );
-    setRevision((value) => value + 1);
   }
 
-  function deleteLesson(lessonId: string) {
-    setModules((current) =>
-      current.map((module) => ({ ...module, lessons: module.lessons.filter((lesson) => lesson.id !== lessonId) })),
-    );
-  }
-
-  function addLesson(moduleId: string) {
-    const index = modules.findIndex((module) => module.id === moduleId);
-    const target = modules[index];
-    const lesson: BuilderLesson = {
-      id: `new-${nextLessonSeq.current++}`,
-      number: `${index}.${target.lessons.length + 1}`,
-      title: "Untitled Lesson",
-      kind: "video",
-      kindLabel: "Video Masterclass",
-      detail: "00:00",
-    };
-    setModules((current) =>
-      current.map((module) => (module.id === moduleId ? { ...module, lessons: [...module.lessons, lesson] } : module)),
-    );
-    setActiveId(lesson.id);
-    setDraftTitle(lesson.title);
-    setCommentaryDraft(null);
-  }
-
-  function addModule() {
-    const id = `m${modules.length}`;
-    const label = `Module ${String(modules.length).padStart(2, "0")}`;
-    setModules((current) => [...current, { id, label, title: "Untitled Module", summary: "0 Lessons • 0 min", lessons: [] }]);
-    setExpanded((current) => [...current, id]);
-  }
+  // The backend refuses to publish without lessons or a price of at least 0.50 (422) and says why.
+  const togglePublish = () => void mutate(() => admin(`/courses/${courseId}`, { method: "PATCH", body: { status: course.status === "published" ? "draft" : "published" } }));
+  const moduleIds = modules.map((m) => m._id);
 
   return (
-    <div className="px-4 sm:px-space-lg py-4 sm:py-space-lg grid grid-cols-1 xl:grid-cols-12 gap-space-lg items-start">
-      <div className="xl:col-span-4 flex flex-col gap-space-md w-full">
-        <div className="bg-surface-level-1 rounded-xl p-space-md flex items-center justify-between shadow-sm">
-          <div className="flex items-center gap-space-xs">
-            <Icon className="text-primary text-[20px]" name="sort" />
-            <span className="font-title-card text-title-card text-text-primary">Curriculum Modules</span>
-            <span className="font-label-code text-label-code text-text-muted bg-surface-container-low px-2 py-0.5 rounded">
-              {modules.length + 3} TOTAL
-            </span>
-          </div>
-          <button
-            className="px-3 py-1.5 rounded-lg bg-surface-level-2 hover:bg-surface-elevated text-primary font-label-interactive text-label-interactive transition-colors flex items-center gap-1 shadow-sm"
-            onClick={addModule}
-            type="button"
-          >
-            <Icon className="text-[16px]" name="add" />
-            <span>New Module</span>
-          </button>
-        </div>
-        <div className="flex flex-col gap-space-sm">
-          {modules.map((module) => (
-            <ModuleCard
-              key={module.id}
-              activeLessonId={activeId}
-              expanded={expanded.includes(module.id)}
-              module={module}
-              onAddLesson={() => addLesson(module.id)}
-              onDeleteLesson={deleteLesson}
-              onSelectLesson={selectLesson}
-              onToggle={() => toggle(module.id)}
-            />
-          ))}
-        </div>
-        <div className="bg-surface-level-2 rounded-xl p-space-md shadow-sm flex items-center justify-between">
-          <div className="flex items-center gap-space-sm">
-            <Icon className="text-primary text-[24px]" name="balance" />
-            <div className="flex flex-col">
-              <span className="font-label-caps text-label-caps text-text-secondary uppercase">BAMF Compliance Engine</span>
-              <span className="font-label-code text-label-code text-on-surface">Curriculum conforms to § 18b &amp; § 81a AufenthG</span>
-            </div>
-          </div>
-          <Icon className="text-tertiary text-[20px]" filled name="check_circle" />
-        </div>
-      </div>
-      <div className="xl:col-span-8 flex flex-col gap-space-md w-full">
-        {activeLesson && (
-          <LessonEditor
-            courseId={courseId}
-            lesson={activeLesson}
-            commentaryHtml={getInitialCommentary(activeLesson.id, savedCommentary)}
-            commentaryKey={`${activeLesson.id}-${editorVersion}`}
-            onCommentaryChange={setCommentaryDraft}
-            onDiscard={() => {
-              setDraftTitle(activeLesson.title);
-              setCommentaryDraft(null);
-              setEditorVersion((value) => value + 1);
-            }}
-            onSave={saveLesson}
-            onTitleChange={setDraftTitle}
-            revision={revision}
-            title={draftTitle}
+    <Page>
+      <CurriculumHeader busy={act.busy} course={course} onTogglePublish={togglePublish} />
+      <InlineError message={act.error ?? error?.message ?? null} />
+      {modules.length === 0 && <EmptyState icon="layers" text="Create a module, then add lessons to it." title="No modules yet" />}
+      <div className="space-y-space-md">
+        {modules.map((m, i) => (
+          <ModuleCard
+            key={m._id}
+            index={i}
+            module={m}
+            moduleIds={moduleIds}
+            onReorderModules={(ids) => void mutate(() => admin(`/courses/${courseId}/modules/reorder`, { method: "POST", body: { ids } }))}
+            ops={ops}
           />
-        )}
+        ))}
       </div>
-    </div>
+      <form className="flex flex-col sm:flex-row gap-space-xs bg-surface-level-1 rounded-xl p-space-md" onSubmit={(e) => void addModule(e)}>
+        <input aria-label="New module title" className={INPUT_CLASS} maxLength={200} onChange={(e) => setModuleTitle(e.target.value)} placeholder="New module title" value={moduleTitle} />
+        <Button className="shrink-0" disabled={act.busy || !moduleTitle.trim()} type="submit">Add module</Button>
+      </form>
+      {target && (
+        <ConfirmDialog
+          busy={del.busy}
+          confirmLabel={force ? "Delete anyway" : "Delete"}
+          error={del.error}
+          message={target.kind === "module" ? `Delete "${target.title}" and every lesson in it?` : `Delete the lesson "${target.title}"?`}
+          onCancel={() => setTarget(null)}
+          onConfirm={() => void confirmDelete()}
+          title={`Delete ${target.kind}`}
+        />
+      )}
+    </Page>
   );
 }

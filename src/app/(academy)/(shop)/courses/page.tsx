@@ -1,31 +1,38 @@
 import type { Metadata } from "next";
+import { PdfBooksSection } from "@/components/books/PdfBooksSection";
 import { CatalogFilterProvider } from "@/components/courses/CatalogFilterContext";
 import { CatalogHero } from "@/components/courses/CatalogHero";
 import { CourseGrid } from "@/components/courses/CourseGrid";
 import { FeaturedCourseCard } from "@/components/courses/FeaturedCourseCard";
-import { PdfBooksSection } from "@/components/books/PdfBooksSection";
-import { RetainerBanner } from "@/components/courses/RetainerBanner";
-import { WhyLearnSection } from "@/components/courses/WhyLearnSection";
-import { COURSES, FEATURED_COURSE } from "@/constants/mock/courses";
+import { CheckoutCancelledNotice } from "@/components/payment/CheckoutCancelledNotice";
+import { serverGet } from "@/lib/api";
+import type { BookItem, CourseCard, Paged } from "@/types/academy";
 
 export const metadata: Metadata = { title: "Visa & Immigration Courses & PDF Books" };
+export const dynamic = "force-dynamic";
 
 interface PageProps {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string; checkout?: string }>;
 }
 
 export default async function CoursesPage({ searchParams }: PageProps) {
-  const { q } = await searchParams;
+  const { q, checkout } = await searchParams;
+  const [courses, books] = await Promise.all([
+    serverGet<Paged<CourseCard>>("/academy/courses?limit=100"),
+    serverGet<Paged<BookItem>>("/academy/books?limit=100"),
+  ]);
+  const items = courses?.items ?? [];
+  const featured = items.find((course) => course.featured);
+
   return (
     <div className="flex flex-col w-full">
-      <CatalogFilterProvider courses={COURSES} initialQuery={q ?? ""}>
+      {checkout === "cancelled" && <CheckoutCancelledNotice />}
+      <CatalogFilterProvider courses={items} initialQuery={q ?? ""}>
         <CatalogHero />
-        <FeaturedCourseCard course={FEATURED_COURSE} />
+        {featured && <FeaturedCourseCard course={featured} />}
         <CourseGrid />
       </CatalogFilterProvider>
-      <PdfBooksSection />
-      <WhyLearnSection />
-      <RetainerBanner />
+      <PdfBooksSection books={books?.items ?? []} />
     </div>
   );
 }

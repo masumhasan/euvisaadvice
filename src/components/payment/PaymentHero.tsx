@@ -1,32 +1,26 @@
 import { Icon } from "@/components/ui/Icon";
-import { PAYMENT } from "@/constants/mock/payment";
 
-export function PaymentHero() {
+interface Props {
+  icon: string;
+  tone: "success" | "pending" | "danger";
+  title: string;
+  text: string;
+}
+
+const TONES = {
+  success: "bg-status-success-bg border-status-success/30 text-status-success",
+  pending: "bg-gold-subtle-fill border-gold-hairline text-primary",
+  danger: "bg-surface-level-2 border-status-danger/40 text-status-danger",
+} as const;
+
+export function PaymentHero({ icon, tone, title, text }: Props) {
   return (
-    <div className="relative z-10 flex flex-col items-center text-center mt-space-lg mb-space-2xl">
-      <div className="inline-flex items-center gap-space-xs bg-surface-level-2/90 border border-gold-hairline-bright px-space-md py-space-xs rounded-full shadow-lg mb-space-lg backdrop-blur-md">
-        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-status-success-bg text-status-success">
-          <Icon className="text-[15px]" filled name="check_circle" />
-        </span>
-        <span className="font-label-caps text-label-caps text-gold-highlight tracking-widest uppercase">
-          {PAYMENT.gatewayLabel}
-        </span>
-        <span className="h-1.5 w-1.5 rounded-full bg-tertiary animate-pulse" />
+    <div className="relative z-10 text-center flex flex-col items-center py-space-2xl">
+      <div className={`w-20 h-20 rounded-full border flex items-center justify-center mb-space-md ${TONES[tone]}`}>
+        <Icon className={`text-[40px] ${tone === "pending" ? "animate-pulse" : ""}`} filled name={icon} />
       </div>
-      <h1 className="font-headline-lg text-headline-lg md:text-[2.75rem] text-text-primary tracking-tight max-w-3xl leading-[1.15] mb-space-sm">
-        {PAYMENT.headline.lead}{" "}
-        <span className="text-transparent bg-clip-text bg-gradient-to-r from-gold-highlight via-primary to-amber-200">
-          {PAYMENT.headline.accent}
-        </span>
-      </h1>
-      <p className="font-body-legal text-body-legal text-text-secondary max-w-2xl">{PAYMENT.intro}</p>
-      <div className="mt-space-md inline-flex items-center gap-space-xs px-space-md py-space-2xs rounded-lg bg-surface-level-1/80 border border-border-neutral text-body-muted font-body-muted text-on-surface-variant">
-        <Icon className="text-gold-highlight text-[18px]" name="mark_email_read" />
-        <span>
-          A confirmation dispatch and verified VAT invoice have been sent to{" "}
-          <strong className="text-text-primary font-medium">{PAYMENT.email}</strong>
-        </span>
-      </div>
+      <h1 className="font-headline-lg text-headline-lg text-text-primary tracking-tight mb-space-xs">{title}</h1>
+      <p className="font-body-default text-body-default text-text-secondary max-w-xl">{text}</p>
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { LogoIcon, MapPinIcon, MailIcon } from './Icons'
+import './footer.css'
 
 const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL ?? 'http://localhost:3005'
 
@@ -52,16 +53,16 @@ export default function Footer() {
           <div className="footer-brand-logo">
             <LogoIcon style={{ width: 32, height: 32 }} />
             <div>
-              <div className="nav-logo-name">
+              <div className="footer-logo-name">
                 <span style={{ color: '#ffffff' }}>EU</span><span style={{ color: '#c9a84c' }}>VISA</span><span style={{ color: '#ffffff' }}>ADVICE</span>
               </div>
-              <div className="nav-logo-since">SINCE 2026</div>
+              <div className="footer-logo-since">SINCE 2026</div>
             </div>
           </div>
           <p className="footer-brand-desc">
             Expert consulting services for expats and remote workers in Germany and worldwide
           </p>
-          <Link href="/legalchat" className="btn-sm">
+          <Link href="/legalchat" className="footer-cta">
             Start Consultation
           </Link>
         </div>

@@ -1,173 +1,112 @@
 "use client";
 
 import { useState } from "react";
-import { Icon } from "@/components/ui/Icon";
-import { cn } from "@/lib/cn";
-import {
-  COURSE_FILTER_TABS,
-  STATUTORY_CLUSTERS,
-  STUDIO_COURSES,
-} from "@/constants/mock/studioCourses";
+import { Button } from "@/components/ui/Button";
+import { ROUTES } from "@/constants/routes";
+import { admin, useAdmin } from "@/lib/studio";
+import type { AdminCourseRow, Paged, PublishStatus } from "@/types/academy";
+import { EmptyState, ErrorState, InlineError, Loading } from "../common/AsyncState";
+import { ConfirmDialog } from "../common/ConfirmDialog";
+import { useAction } from "../common/useAction";
+import { INPUT_CLASS } from "../forms/Field";
 import { CourseRow } from "./CourseRow";
+import { CourseStatCards } from "./CourseStatCards";
 
-const TABLE_HEADERS = [
-  "Masterclass & Instructor Overview",
-  "Topic Domain",
-  "Curriculum Depth",
-  "Enrollments",
-  "Pricing & Gross",
-  "Curriculum Version",
-  "Actions",
-];
+type Filter = "all" | PublishStatus;
+const FILTERS: Filter[] = ["all", "published", "draft"];
 
 export function CourseCatalog() {
-  const [tab, setTab] = useState<string>("all");
+  const { data, error, loading, reload } = useAdmin<Paged<AdminCourseRow>>("/courses?limit=100");
   const [query, setQuery] = useState("");
-  const [clusters, setClusters] = useState<string[]>([STATUTORY_CLUSTERS[0]]);
+  const [filter, setFilter] = useState<Filter>("all");
+  const [deleting, setDeleting] = useState<AdminCourseRow | null>(null);
+  const toggle = useAction();
+  const del = useAction();
 
-  const needle = query.trim().toLowerCase();
-  const courses = STUDIO_COURSES.filter(
-    (course) =>
-      (tab === "all" || course.status === tab) &&
-      (!needle || `${course.title} ${course.statute} ${course.author}`.toLowerCase().includes(needle)),
-  );
+  if (error) return <ErrorState error={error} onRetry={reload} />;
+  if (!data || loading) return <Loading label="Loading courses…" />;
 
-  const toggleCluster = (cluster: string) =>
-    setClusters((current) =>
-      current.includes(cluster) ? current.filter((item) => item !== cluster) : [...current, cluster],
-    );
+  const q = query.trim().toLowerCase();
+  const rows = data.items.filter((c) => (filter === "all" || c.status === filter) && (!q || c.title.toLowerCase().includes(q) || c.slug.includes(q)));
+
+  async function toggleStatus(course: AdminCourseRow) {
+    const status: PublishStatus = course.status === "published" ? "draft" : "published";
+    // The backend refuses to publish without lessons or a price of at least 0.50 (422); its message is shown as-is.
+    if ((await toggle.run(() => admin(`/courses/${course.id}`, { method: "PATCH", body: { status } }))) !== undefined) reload();
+  }
+
+  async function confirmDelete() {
+    if (!deleting) return;
+    if ((await del.run(() => admin(`/courses/${deleting.id}`, { method: "DELETE" }))) !== undefined) {
+      setDeleting(null);
+      reload();
+    }
+  }
 
   return (
-    <>
-      <div className="bg-surface-level-1 p-space-md rounded-xl space-y-space-md shadow-md">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md">
-          <div className="flex items-center gap-1 overflow-x-auto p-1 bg-surface-base rounded-lg" role="tablist">
-            {COURSE_FILTER_TABS.map((item) => {
-              const active = item.id === tab;
-              return (
-                <button
-                  key={item.id}
-                  aria-selected={active}
-                  className={cn(
-                    "px-space-md py-2 rounded font-label-interactive text-label-interactive whitespace-nowrap",
-                    active
-                      ? "text-on-primary-fixed bg-primary font-semibold shadow-sm"
-                      : "text-text-secondary hover:text-text-primary hover:bg-surface-container-high transition-colors",
-                    "badge" in item && "flex items-center gap-1.5",
-                  )}
-                  onClick={() => setTab(item.id)}
-                  role="tab"
-                  type="button"
-                >
-                  <span>{item.label}</span>
-                  {"badge" in item && (
-                    <span className="bg-status-warning-bg text-status-warning font-label-code text-[11px] px-1.5 rounded-full font-bold">
-                      {item.badge}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-          <div className="relative min-w-[280px] lg:min-w-[340px]">
-            <Icon className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-[18px]" name="search" />
-            <input
-              aria-label="Search courses"
-              className="w-full bg-surface-level-2 text-text-primary placeholder-text-muted pl-9 pr-space-md py-2 rounded-lg font-body-default text-body-default focus:outline-none focus:bg-surface-elevated transition-colors shadow-inner"
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search courses by name, topic, or author..."
-              type="text"
-              value={query}
-            />
+    <div className="space-y-space-lg">
+      <CourseStatCards courses={data.items} />
+      <div className="bg-surface-level-1 rounded-xl shadow-md overflow-hidden">
+        <div className="p-space-md flex flex-col sm:flex-row gap-space-sm sm:items-center justify-between border-b border-border-neutral">
+          <input
+            aria-label="Search courses"
+            className={`${INPUT_CLASS} sm:max-w-xs`}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search by title or slug"
+            type="search"
+            value={query}
+          />
+          <div className="flex gap-space-xs">
+            {FILTERS.map((f) => (
+              <Button key={f} className="capitalize" onClick={() => setFilter(f)} size="sm" variant={filter === f ? "primary" : "secondary"}>
+                {f}
+              </Button>
+            ))}
           </div>
         </div>
-        <div className="flex items-center gap-space-xs flex-wrap pt-2">
-          <span className="font-label-caps text-label-caps text-text-muted uppercase tracking-wider mr-1">
-            Topic Clusters:
-          </span>
-          {STATUTORY_CLUSTERS.map((cluster) => {
-            const active = clusters.includes(cluster);
-            return (
-              <button
-                key={cluster}
-                aria-pressed={active}
-                className={cn(
-                  "px-space-sm py-1 rounded-full transition-colors font-label-code text-label-code",
-                  active
-                    ? "bg-primary/10 text-primary hover:bg-primary/20 flex items-center gap-1"
-                    : "bg-surface-level-2 text-text-secondary hover:text-text-primary hover:bg-surface-elevated",
-                )}
-                onClick={() => toggleCluster(cluster)}
-                type="button"
-              >
-                <span>{cluster}</span>
-                {active && <Icon className="text-[14px]" name="check" />}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="bg-surface-level-1 rounded-xl shadow-xl overflow-hidden flex flex-col">
-        <div className="overflow-x-auto w-full">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-surface-level-2 text-text-secondary font-label-caps text-label-caps uppercase tracking-wider">
-                {TABLE_HEADERS.map((header, index) => (
-                  <th
-                    key={header}
-                    className={cn("py-space-md px-space-md", index === TABLE_HEADERS.length - 1 && "text-right")}
-                    scope="col"
-                  >
-                    {header}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-surface-container-high/40 text-body-default font-body-default">
-              {courses.map((course) => (
-                <CourseRow key={course.id} course={course} />
-              ))}
-              {courses.length === 0 && (
-                <tr>
-                  <td className="py-space-xl px-space-md text-center text-text-secondary" colSpan={TABLE_HEADERS.length}>
-                    No courses match your filters.
-                  </td>
+        {toggle.error && (
+          <div className="p-space-md pb-0">
+            <InlineError message={toggle.error} />
+          </div>
+        )}
+        {rows.length === 0 ? (
+          <EmptyState
+            action={data.items.length === 0 ? <Button href={ROUTES.studio.newCourse}>Create your first course</Button> : undefined}
+            icon="auto_stories"
+            text={data.items.length === 0 ? "New courses start as drafts." : "Try another search or filter."}
+            title={data.items.length === 0 ? "No courses yet" : "No matching courses"}
+          />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="font-label-caps text-label-caps text-text-muted uppercase tracking-wider border-b border-border-neutral">
+                  {["Course", "Status", "Format", "Price", "Lessons", "Students", "Actions"].map((h) => (
+                    <th key={h} className="py-space-sm px-space-md">
+                      {h}
+                    </th>
+                  ))}
                 </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-        <div className="bg-surface-level-2/80 px-space-lg py-space-md flex flex-col md:flex-row items-center justify-between gap-space-md">
-          <div className="flex items-center gap-space-md flex-wrap text-text-secondary text-xs">
-            <span className="font-body-muted text-body-muted">
-              Showing <strong className="text-text-primary">1 to {courses.length}</strong> of {courses.length} active
-              masterclasses
-            </span>
-            <span className="h-3 w-px bg-surface-variant/40 hidden sm:inline-block" />
-            <div className="flex items-center gap-space-xs font-label-code text-label-code text-text-muted">
-              <Icon className="text-[16px] text-primary" name="cloud_done" />
-              <span>
-                Payoneer Video CDN: <strong className="text-text-primary">42.8 GB / 500 GB</strong> used
-              </span>
-            </div>
-            <span className="h-3 w-px bg-surface-variant/40 hidden sm:inline-block" />
-            <div className="flex items-center gap-space-xs font-label-code text-label-code text-text-muted">
-              <Icon className="text-[16px] text-tertiary" name="lock" />
-              <span>14 Legal Templates hosted on S3 (Frankfurt eu-central-1)</span>
-            </div>
+              </thead>
+              <tbody className="divide-y divide-border-neutral/50">
+                {rows.map((c) => (
+                  <CourseRow key={c.id} busy={toggle.busy} course={c} onDelete={() => { del.setError(null); setDeleting(c); }} onToggleStatus={() => void toggleStatus(c)} />
+                ))}
+              </tbody>
+            </table>
           </div>
-          <div className="flex items-center gap-1">
-            <button aria-label="Previous page" className="p-1.5 rounded text-text-muted opacity-30 pointer-events-none" disabled type="button">
-              <Icon className="text-[18px]" name="chevron_left" />
-            </button>
-            <span className="px-2.5 py-1 rounded bg-primary text-on-primary-fixed font-label-code text-xs font-bold">1</span>
-            <button aria-label="Next page" className="p-1.5 rounded text-text-muted opacity-30 pointer-events-none" disabled type="button">
-              <Icon className="text-[18px]" name="chevron_right" />
-            </button>
-          </div>
-        </div>
+        )}
       </div>
-    </>
+      {deleting && (
+        <ConfirmDialog
+          busy={del.busy}
+          error={del.error}
+          message={`Delete "${deleting.title}" with all its modules and lessons? This cannot be undone.`}
+          onCancel={() => setDeleting(null)}
+          onConfirm={() => void confirmDelete()}
+          title="Delete course"
+        />
+      )}
+    </div>
   );
 }

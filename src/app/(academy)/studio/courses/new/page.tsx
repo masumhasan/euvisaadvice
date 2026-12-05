@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { NewCourseForm } from "@/components/studio/new-course/NewCourseForm";
+import { CourseForm } from "@/components/studio/course-form/CourseForm";
 
-export const metadata: Metadata = { title: "Create New Course" };
+export const metadata: Metadata = { title: "New course" };
 
 export default function NewCoursePage() {
-  return <NewCourseForm />;
+  return <CourseForm />;
 }

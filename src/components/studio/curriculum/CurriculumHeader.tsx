@@ -1,57 +1,28 @@
-import Link from "next/link";
-import { Icon } from "@/components/ui/Icon";
+import { Button } from "@/components/ui/Button";
 import { ROUTES } from "@/constants/routes";
+import type { AdminCourse } from "@/types/academy";
+import { StatusBadge } from "../common/StatusBadge";
 
-interface CurriculumHeaderProps {
-  title: string;
-  previewHref: string;
+interface Props {
+  course: AdminCourse;
+  busy: boolean;
+  onTogglePublish: () => void;
 }
 
-export function CurriculumHeader({ title, previewHref }: CurriculumHeaderProps) {
+export function CurriculumHeader({ course, busy, onTogglePublish }: Props) {
+  const published = course.status === "published";
   return (
-    <div className="bg-surface-level-1 px-4 sm:px-space-lg py-space-md shadow-md border-b border-border-neutral">
-      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-space-md">
-        <div className="flex flex-col gap-space-2xs min-w-0">
-          <div className="flex items-center gap-space-xs text-text-muted font-body-muted text-body-muted">
-            <Link className="hover:text-primary transition-colors" href={ROUTES.studio.courses}>
-              Courses
-            </Link>
-            <Icon className="text-[14px]" name="chevron_right" />
-            <span className="text-text-secondary truncate">{title}</span>
-            <Icon className="text-[14px]" name="chevron_right" />
-            <span className="text-primary font-label-code text-label-code uppercase tracking-wider">Curriculum Studio</span>
-          </div>
-          <div className="flex flex-wrap items-center gap-space-sm pt-0.5">
-            <h1 className="font-headline-md text-headline-md text-text-primary tracking-tight">{title}</h1>
-            <span className="bg-primary/10 text-primary px-2.5 py-0.5 rounded-full font-label-code text-label-code flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" /> Live v2026.4
-            </span>
-            <span className="text-text-muted text-[13px] font-body-muted">8 Modules • 27 Lessons • 14 Juridical Assets</span>
-          </div>
-        </div>
-        <div className="flex items-center gap-space-xs sm:gap-space-sm flex-wrap">
-          <Link
-            className="px-space-md py-2 rounded-lg bg-surface-level-2 hover:bg-surface-elevated text-on-surface hover:text-text-primary transition-all font-label-interactive text-label-interactive flex items-center gap-1.5 shadow-sm"
-            href={previewHref}
-          >
-            <Icon className="text-[18px] text-text-secondary" name="open_in_new" />
-            <span>Preview Student View</span>
-          </Link>
-          <button
-            className="px-space-md py-2 rounded-lg bg-surface-container-high hover:bg-surface-variant text-text-secondary hover:text-text-primary transition-all font-label-interactive text-label-interactive flex items-center gap-1.5"
-            type="button"
-          >
-            <Icon className="text-[18px]" name="save" />
-            <span>Save Draft</span>
-          </button>
-          <button
-            className="px-space-lg py-2 rounded-lg bg-primary hover:bg-gold-hover text-surface-base font-label-interactive text-label-interactive transition-all flex items-center gap-2 shadow-lg shadow-primary/20"
-            type="button"
-          >
-            <Icon className="text-[18px]" filled name="verified" />
-            <span>Publish Statutory Update</span>
-          </button>
-        </div>
+    <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-space-md bg-surface-level-1 p-space-lg rounded-xl shadow-md">
+      <div className="space-y-1 min-w-0">
+        <span className="font-label-caps text-label-caps text-primary uppercase tracking-widest">Curriculum builder</span>
+        <h1 className="font-headline-md text-headline-md text-text-primary tracking-tight break-words">{course.title}</h1>
+        <StatusBadge status={course.status} />
+      </div>
+      <div className="flex items-center gap-space-xs flex-wrap">
+        <Button href={ROUTES.studio.editCourse(course._id)} variant="secondary">Edit details</Button>
+        <Button href={ROUTES.studio.upload(course._id)} variant="secondary">Media library</Button>
+        <Button href={ROUTES.course(course.slug)} variant="secondary">Student view</Button>
+        <Button disabled={busy} onClick={onTogglePublish}>{published ? "Unpublish" : "Publish"}</Button>
       </div>
     </div>
   );

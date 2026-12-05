@@ -5,9 +5,9 @@ export function LegalNotice({ text }: { text: string }) {
     <aside className="p-space-md rounded-lg bg-surface-base border border-border-neutral text-text-muted font-body-muted text-[0.75rem] leading-relaxed space-y-1">
       <div className="flex items-center gap-1.5 text-text-secondary font-label-code text-[11px] uppercase tracking-wider">
         <Icon className="text-[14px]" name="policy" />
-        <span>Course Terms &amp; Educational Advisory Notice</span>
+        <span>Notice</span>
       </div>
-      <p>{text}</p>
+      <p className="whitespace-pre-line">{text}</p>
     </aside>
   );
 }

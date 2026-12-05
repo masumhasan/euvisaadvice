@@ -7,16 +7,28 @@ export const ROUTES = {
   course: (slug: string) => `/courses/${slug}`,
   courseOverview: (slug: string) => `/learn/${slug}`,
   myLearning: "/my-learning",
+  /** Students sign in here; admins use the same page and land in the studio. */
+  login: "/login",
+  register: "/register",
+  forgotPassword: "/forgot-password",
+  account: "/account",
+  orders: "/my-learning/orders",
+  book: (slug: string) => `/books/${slug}`,
+  complete: (course: string) => `/learn/${course}/complete`,
+  /** Convenience link for administrators: sign in, then open the studio. */
+  adminLogin: "/login?next=/studio",
   lesson: (course: string, lesson: string) => `/learn/${course}/${lesson}`,
   paymentSuccess: "/payment/success",
   studio: {
     dashboard: "/studio",
     courses: "/studio/courses",
     newCourse: "/studio/courses/new",
+    editCourse: (id: string) => `/studio/courses/${id}/edit`,
+    books: "/studio/books",
     curriculum: (id: string) => `/studio/courses/${id}/curriculum`,
     upload: (id: string) => `/studio/courses/${id}/upload`,
     students: "/studio/students",
-    settings: "/studio/settings",
+    submissions: "/studio/submissions",
   },
 } as const;
 

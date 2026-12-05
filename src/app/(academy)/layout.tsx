@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { JetBrains_Mono, Outfit, Plus_Jakarta_Sans } from "next/font/google";
 import type { ReactNode } from "react";
 import "@/styles/globals.css";
+import { SessionProvider } from "@/lib/session";
 
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -9,6 +10,9 @@ const plusJakarta = Plus_Jakarta_Sans({
   variable: "--font-plus-jakarta",
   display: "swap",
 });
+
+// Only the shared site footer uses this one, so it matches the home page.
+const outfit = Outfit({ subsets: ["latin"], variable: "--font-outfit", display: "swap" });
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
@@ -31,12 +35,12 @@ const MATERIAL_SYMBOLS_URL =
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html className={`dark ${plusJakarta.variable} ${jetbrainsMono.variable}`} lang="en">
+    <html className={`dark ${plusJakarta.variable} ${jetbrainsMono.variable} ${outfit.variable}`} lang="en">
       <head>
         <link href={MATERIAL_SYMBOLS_URL} rel="stylesheet" />
       </head>
       <body className="bg-surface-base font-body-default text-on-surface antialiased">
-        {children}
+        <SessionProvider>{children}</SessionProvider>
       </body>
     </html>
   );

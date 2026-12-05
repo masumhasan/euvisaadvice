@@ -1,0 +1,176 @@
+/* ══════════════════════════════════════════════════════════════
+   FOOTER
+══════════════════════════════════════════════════════════════ */
+.footer {
+  background-color: #0b0b17;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.footer-grid {
+  max-width: 1152px;
+  margin: 0 auto;
+  padding: 64px 20px 56px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 40px;
+}
+
+@media (min-width: 640px) {
+  .footer-grid {
+    padding: 64px 32px 56px;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px 32px;
+  }
+}
+
+
+
+@media (min-width: 1024px) {
+  .footer-grid {
+    padding: 64px 40px 56px;
+    grid-template-columns: 1.2fr 1fr 1fr 1.1fr;
+    gap: 32px;
+  }
+}
+
+/* Footer Brand column */
+.footer-brand-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.footer-brand-desc {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.4);
+  line-height: 1.7;
+  margin-bottom: 24px;
+  max-width: 220px;
+}
+
+/* Footer columns */
+.footer-col-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #ffffff;
+  margin-bottom: 20px;
+}
+
+.footer-col-links {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.footer-col-links a {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.4);
+  transition: color 0.15s;
+}
+
+.footer-col-links a:hover {
+  color: #c9a84c;
+}
+
+/* Footer contact */
+.footer-contact-list {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.footer-contact-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.footer-contact-item svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  width: 17px;
+  height: 17px;
+}
+
+.footer-contact-item span,
+.footer-contact-item a {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.4);
+  line-height: 1.6;
+  transition: color 0.15s;
+}
+
+.footer-contact-item a:hover {
+  color: #c9a84c;
+}
+
+/* Footer bottom */
+.footer-bottom {
+  background-color: #08080f;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  padding: 24px 20px;
+  text-align: center;
+}
+
+.footer-bottom p {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.28);
+  letter-spacing: 0.04em;
+}
+
+
+.footer-logo-name {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: #ffffff;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.footer-logo-since {
+  font-size: 8.5px;
+  letter-spacing: 0.18em;
+  color: #c9a84c;
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
+.footer-cta {
+  display: inline-block;
+  background-color: #c9a84c;
+  color: #0e0e1a;
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 1;
+  border-radius: 8px;
+  padding: 11px 22px;
+  text-align: center;
+  white-space: nowrap;
+  transition: opacity 0.15s;
+  text-decoration: none;
+}
+
+.footer-cta:hover {
+  opacity: 0.88;
+}
+
+/* Self-contained: the academy loads a different global stylesheet, so set what the site reset provides. */
+.footer,
+.footer * {
+  box-sizing: border-box;
+}
+
+.footer {
+  font-family: var(--font-outfit), var(--font-plus-jakarta), sans-serif;
+}
+
+.footer a {
+  text-decoration: none;
+}
+
+.footer p,
+.footer h3 {
+  margin: 0;
+}

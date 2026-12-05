@@ -1,84 +1,138 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
+import { useLearn } from "@/components/learn/LearnProvider";
+import { nextHref } from "@/components/lesson/CompleteBar";
+import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
-import { QUIZ } from "@/constants/mock/quiz";
-import { ROUTES } from "@/constants/routes";
+import { api } from "@/lib/api";
+import { formatDate } from "@/lib/format";
+import type { LessonContent, QuizResult } from "@/types/academy";
 import { QuizQuestionCard } from "./QuizQuestionCard";
-import { QuizTrackPanel } from "./QuizTrackPanel";
 
-export function QuizView({ courseSlug }: { courseSlug: string }) {
-  const [answers, setAnswers] = useState<Record<string, number>>(QUIZ.initialAnswers);
-  const { header } = QUIZ;
-  const allAnswered = QUIZ.questions.every((question) => answers[question.id] !== undefined);
+export function QuizView({ slug, lesson }: { slug: string; lesson: LessonContent }) {
+  const { reload } = useLearn();
+  const quiz = lesson.quiz;
+  const [answers, setAnswers] = useState<Record<number, number>>({});
+  const [result, setResult] = useState<QuizResult | null>(null);
+  const [attempts, setAttempts] = useState(quiz?.attempts ?? []);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  if (!quiz || quiz.questions.length === 0) {
+    return (
+      <div className="bg-surface-level-1 rounded-xl p-space-xl shadow-xl max-w-3xl">
+        <p className="font-body-default text-body-default text-text-secondary">Quiz not ready yet.</p>
+      </div>
+    );
+  }
+
+  const allAnswered = quiz.questions.every((_, i) => answers[i] !== undefined);
+
+  async function submit() {
+    if (!quiz) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await api<{ result: QuizResult }>(`/academy/quizzes/${quiz.id}/attempts`, {
+        body: { answers: quiz.questions.map((_, i) => answers[i]) },
+      });
+      setResult(res.result);
+      setAttempts((a) => [{ scorePct: res.result.scorePct, passed: res.result.passed, createdAt: new Date().toISOString() }, ...a].slice(0, 5));
+      if (res.result.passed) reload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not submit your answers.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
-    <div className="w-full max-w-[1440px] mx-auto flex flex-col xl:flex-row gap-space-xl items-start">
-      <QuizTrackPanel courseSlug={courseSlug} track={QUIZ.track} />
-      <div className="flex-1 w-full max-w-[820px] flex flex-col gap-space-xl">
-        <div className="flex flex-col gap-space-xs">
-          <div className="flex items-center gap-space-xs">
-            <span className="font-label-caps text-label-caps text-primary tracking-widest uppercase">{header.kicker}</span>
-            <span className="text-text-muted font-label-code text-[10px]">•</span>
-            <span className="font-label-caps text-label-caps text-text-secondary tracking-widest uppercase">{header.type}</span>
-          </div>
-          <h1 className="font-headline-lg text-headline-lg text-text-primary">{header.title}</h1>
+    <div className="w-full max-w-[820px] flex flex-col gap-space-xl">
+      <div className="bg-surface-level-2 p-space-lg rounded-xl flex items-start gap-space-md shadow-md relative overflow-hidden">
+        <div className="w-1.5 absolute left-0 top-0 bottom-0 bg-primary" />
+        <div className="w-10 h-10 rounded-lg bg-gold-subtle-fill flex items-center justify-center text-primary flex-shrink-0">
+          <Icon className="text-[24px]" name="fact_check" />
         </div>
+        <p className="font-body-default text-body-default text-on-surface-variant leading-relaxed">
+          Module check: answer all {quiz.questions.length} questions, then submit. Every answer comes with the reason, so a wrong pick is worth more than a right one. You need {quiz.passMarkPct}% to pass.
+        </p>
+      </div>
 
-        <div className="bg-surface-level-2 p-space-lg rounded-xl flex items-start gap-space-md shadow-md relative overflow-hidden">
-          <div className="w-1.5 absolute left-0 top-0 bottom-0 bg-primary" />
-          <div className="w-10 h-10 rounded-lg bg-gold-subtle-fill flex items-center justify-center text-primary flex-shrink-0">
-            <Icon className="text-[24px]" name="fact_check" />
-          </div>
-          <div className="flex flex-col gap-1 min-w-0">
-            <span className="font-title-card text-title-card text-text-primary">{header.introTitle}</span>
-            <p className="font-body-default text-body-default text-on-surface-variant leading-relaxed">{header.intro}</p>
-          </div>
-        </div>
+      {quiz.questions.map((question, index) => (
+        <QuizQuestionCard
+          key={index}
+          disabled={busy || result !== null}
+          index={index}
+          onSelect={(option) => setAnswers((current) => ({ ...current, [index]: option }))}
+          question={question}
+          review={result?.review[index]}
+          selected={answers[index]}
+        />
+      ))}
 
-        {QUIZ.questions.map((question) => (
-          <QuizQuestionCard
-            key={question.id}
-            onSelect={(option) => setAnswers((current) => ({ ...current, [question.id]: option }))}
-            question={question}
-            selected={answers[question.id]}
+      {result && (
+        <div
+          aria-live="polite"
+          className={`p-space-lg rounded-xl flex items-start gap-space-md ${result.passed ? "bg-status-success-bg" : "bg-status-danger-bg"}`}
+        >
+          <Icon
+            className={`text-[28px] ${result.passed ? "text-status-success" : "text-status-danger"}`}
+            name={result.passed ? "check_circle" : "cancel"}
           />
-        ))}
-
-        <div className="p-space-md rounded-lg bg-surface-container-lowest text-text-muted flex items-start gap-space-sm">
-          <Icon className="text-[18px] text-text-muted mt-0.5 flex-shrink-0" name="shield" />
-          <p className="font-body-muted text-[0.75rem] leading-relaxed">
-            <strong className="text-text-secondary">General informational guidance only.</strong> {QUIZ.disclaimer}
-          </p>
-        </div>
-
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-space-md pt-space-md pb-space-2xl">
-          <Link
-            className="inline-flex items-center gap-space-xs font-label-interactive text-label-interactive text-text-secondary hover:text-text-primary transition-colors py-space-sm px-space-md rounded-lg bg-surface-level-1"
-            href={ROUTES.lesson(courseSlug, "0-2")}
-          >
-            <Icon className="text-[18px]" name="arrow_back" />
-            <span>Previous: Lesson 3</span>
-          </Link>
-          <div className="flex items-center gap-space-lg w-full sm:w-auto justify-end">
-            <div className="hidden sm:flex flex-col items-end">
-              <span className="font-label-code text-[0.75rem] text-text-secondary">Assessment Status</span>
-              <span className="font-label-code text-label-code text-primary font-medium">
-                {allAnswered ? "Ready for Validation" : "Answer all questions"}
-              </span>
-            </div>
-            <Link
-              aria-disabled={!allAnswered}
-              className={`w-full sm:w-auto inline-flex items-center justify-center gap-space-sm bg-primary hover:bg-gold-hover text-on-primary font-label-interactive text-label-interactive font-bold py-space-sm px-space-lg rounded-lg shadow-xl transition-all duration-200 ${allAnswered ? "" : "opacity-50 pointer-events-none"}`}
-              href={ROUTES.lesson(courseSlug, "1-1")}
-              tabIndex={allAnswered ? undefined : -1}
-            >
-              <span>Submit Quiz &amp; Unlock Module 01</span>
-              <Icon className="text-[18px]" name="arrow_forward" />
-            </Link>
+          <div>
+            <p className="font-title-card text-title-card text-text-primary">
+              {result.passed ? "Passed" : "Not passed"}: you scored {result.scorePct}%
+            </p>
+            <p className="font-body-muted text-body-muted text-text-secondary">Pass mark: {result.passMarkPct}%</p>
           </div>
         </div>
+      )}
+
+      {error && <p className="font-body-muted text-body-muted text-status-danger">{error}</p>}
+
+      {attempts.length > 0 && (
+        <section aria-label="Previous attempts" className="bg-surface-level-1 rounded-xl p-space-md">
+          <h3 className="font-title-card text-title-card text-text-primary mb-space-xs">Your attempts</h3>
+          <ul className="divide-y divide-border-neutral/60 font-label-code text-[0.8125rem]">
+            {attempts.map((a, i) => (
+              <li key={`${a.createdAt}-${i}`} className="py-1.5 flex justify-between gap-space-sm">
+                <span className="text-text-muted">{formatDate(a.createdAt, true)}</span>
+                <span className={a.passed ? "text-status-success" : "text-status-danger"}>
+                  {a.scorePct}% · {a.passed ? "passed" : "not passed"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <div className="flex flex-wrap items-center justify-end gap-space-md pb-space-2xl">
+        {result ? (
+          <>
+            {!result.passed && (
+              <Button
+                onClick={() => {
+                  setAnswers({});
+                  setResult(null);
+                }}
+                variant="secondary"
+              >
+                Try again
+              </Button>
+            )}
+            {result.passed && (
+              <Button className="gap-2" href={nextHref(slug, lesson)}>
+                <span>Continue</span>
+                <Icon className="text-[18px]" name="arrow_forward" />
+              </Button>
+            )}
+          </>
+        ) : (
+          <Button disabled={!allAnswered || busy} onClick={submit}>
+            {busy ? "Submitting…" : allAnswered ? "Submit answers" : "Answer all questions"}
+          </Button>
+        )}
       </div>
     </div>
   );

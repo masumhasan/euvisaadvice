@@ -1,8 +1,5 @@
 import { ROUTES } from "@/constants/routes";
 
-/** Course the sidebar "Curriculum Builder" shortcut opens (the flagship masterclass). */
-export const STUDIO_DEFAULT_COURSE_ID = "german-national-visa-playbook";
-
 export interface StudioNavItem {
   label: string;
   icon: string;
@@ -11,38 +8,12 @@ export interface StudioNavItem {
   isActive: (pathname: string) => boolean;
 }
 
-const COURSES_BASE = ROUTES.studio.courses;
-const isCurriculumPath = (pathname: string) => /^\/studio\/courses\/[^/]+\/(curriculum|upload)/.test(pathname);
+const startsWith = (base: string) => (pathname: string) => pathname.startsWith(base);
 
 export const STUDIO_NAV: StudioNavItem[] = [
-  {
-    label: "Dashboard",
-    icon: "grid_view",
-    href: ROUTES.studio.dashboard,
-    isActive: (pathname) => pathname === ROUTES.studio.dashboard,
-  },
-  {
-    label: "Course Management",
-    icon: "auto_stories",
-    href: COURSES_BASE,
-    isActive: (pathname) => pathname.startsWith(COURSES_BASE) && !isCurriculumPath(pathname),
-  },
-  {
-    label: "Curriculum Builder",
-    icon: "layers",
-    href: ROUTES.studio.curriculum(STUDIO_DEFAULT_COURSE_ID),
-    isActive: isCurriculumPath,
-  },
-  {
-    label: "Students & Dossiers",
-    icon: "group",
-    href: ROUTES.studio.students,
-    isActive: (pathname) => pathname.startsWith(ROUTES.studio.students),
-  },
-  {
-    label: "Settings",
-    icon: "tune",
-    href: ROUTES.studio.settings,
-    isActive: (pathname) => pathname.startsWith(ROUTES.studio.settings),
-  },
+  { label: "Dashboard", icon: "grid_view", href: ROUTES.studio.dashboard, isActive: (p) => p === ROUTES.studio.dashboard },
+  { label: "Courses", icon: "auto_stories", href: ROUTES.studio.courses, isActive: startsWith(ROUTES.studio.courses) },
+  { label: "Books", icon: "menu_book", href: ROUTES.studio.books, isActive: startsWith(ROUTES.studio.books) },
+  { label: "Students & Orders", icon: "group", href: ROUTES.studio.students, isActive: startsWith(ROUTES.studio.students) },
+  { label: "Assignments", icon: "assignment", href: ROUTES.studio.submissions, isActive: startsWith(ROUTES.studio.submissions) },
 ];

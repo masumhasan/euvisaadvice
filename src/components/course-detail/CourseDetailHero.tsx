@@ -1,9 +1,13 @@
 import Link from "next/link";
 import { Icon } from "@/components/ui/Icon";
 import { ROUTES } from "@/constants/routes";
-import type { CourseDetail } from "@/types/courseDetail";
+import { formatDuration } from "@/lib/format";
+import type { CourseDetail } from "@/types/academy";
 
 export function CourseDetailHero({ course }: { course: CourseDetail }) {
+  const { landing } = course;
+  const duration = formatDuration(course.durationSec);
+
   return (
     <>
       <nav
@@ -23,38 +27,41 @@ export function CourseDetailHero({ course }: { course: CourseDetail }) {
       </nav>
 
       <section className="space-y-space-md">
-        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded bg-surface-level-2 border border-gold-hairline text-primary font-label-code text-[11px] tracking-widest uppercase">
-          <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-          <span>{course.overline}</span>
-        </div>
+        {landing.overline && (
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded bg-surface-level-2 border border-gold-hairline text-primary font-label-code text-[11px] tracking-widest uppercase">
+            <span>{landing.overline}</span>
+          </div>
+        )}
         <h1 className="font-headline-lg text-headline-lg text-text-primary tracking-tight leading-tight">
           {course.title}
         </h1>
-        <p className="font-body-legal text-body-legal text-on-surface-variant max-w-3xl">{course.subtitle}</p>
+        {landing.subtitle && (
+          <p className="font-body-legal text-body-legal text-on-surface-variant max-w-3xl">{landing.subtitle}</p>
+        )}
+        {landing.lead && (
+          <p className="font-body-default text-body-default text-text-secondary max-w-3xl whitespace-pre-line">
+            {landing.lead}
+          </p>
+        )}
         <div className="pt-space-xs flex flex-wrap items-center gap-y-3 gap-x-6 text-body-muted font-body-muted text-text-secondary border-y border-border-neutral/60 py-3">
           <div className="flex items-center gap-1.5">
-            <Icon className="text-primary text-[18px]" name="verified_user" />
+            <Icon className="text-text-muted text-[18px]" name="play_lesson" />
             <span>
-              Lead: <strong className="text-text-primary">{course.lead}</strong> {course.leadCredential}
+              {course.lessonCount} {course.lessonCount === 1 ? "lesson" : "lessons"}
             </span>
           </div>
-          <div className="flex items-center gap-1.5">
-            <Icon className="text-text-muted text-[18px]" name="update" />
-            <span>
-              Updated: <span className="text-on-surface">{course.updated}</span>
-            </span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <Icon className="text-text-muted text-[18px]" name="translate" />
-            <span>{course.language}</span>
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2 pt-1 font-label-code text-[11px] text-text-muted">
-          {course.specs.map((spec) => (
-            <span key={spec} className="px-2.5 py-1 rounded bg-surface-level-1 border border-border-neutral">
-              {spec}
-            </span>
-          ))}
+          {duration && (
+            <div className="flex items-center gap-1.5">
+              <Icon className="text-text-muted text-[18px]" name="schedule" />
+              <span>{duration}</span>
+            </div>
+          )}
+          {landing.language && (
+            <div className="flex items-center gap-1.5">
+              <Icon className="text-text-muted text-[18px]" name="translate" />
+              <span>{landing.language}</span>
+            </div>
+          )}
         </div>
       </section>
     </>

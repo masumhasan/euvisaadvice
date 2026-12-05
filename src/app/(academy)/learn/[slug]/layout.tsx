@@ -1,7 +1,7 @@
-import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
+import { RequireAuth } from "@/components/auth/RequireAuth";
 import { LearnShell } from "@/components/layout/LearnShell";
-import { getCourseDetail } from "@/constants/mock/courseDetail";
+import { LearnProvider } from "@/components/learn/LearnProvider";
 
 interface LayoutProps {
   children: ReactNode;
@@ -10,6 +10,11 @@ interface LayoutProps {
 
 export default async function LearnLayout({ children, params }: LayoutProps) {
   const { slug } = await params;
-  if (!getCourseDetail(slug)) notFound();
-  return <LearnShell courseSlug={slug}>{children}</LearnShell>;
+  return (
+    <RequireAuth>
+      <LearnProvider key={slug} slug={slug}>
+        <LearnShell>{children}</LearnShell>
+      </LearnProvider>
+    </RequireAuth>
+  );
 }
