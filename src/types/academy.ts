@@ -7,7 +7,7 @@
 export type CourseFormat = "video" | "ebook";
 export type LessonKind = "video" | "article" | "quiz" | "assignment";
 export type PublishStatus = "draft" | "published";
-export type OrderStatus = "pending" | "paid" | "refunded" | "failed";
+export type OrderStatus = "pending" | "paid" | "refunded" | "failed" | "disputed";
 export type ItemKind = "course" | "book";
 export type AssetKind = "video" | "pdf" | "image" | "audio";
 
@@ -254,13 +254,6 @@ export interface OrderView {
   createdAt: string;
   /** A Stripe PDF invoice exists for this order. */
   hasInvoice: boolean;
-}
-
-export interface Certificate {
-  certificateId: string;
-  studentName: string;
-  courseTitle: string;
-  completedAt: string | null;
 }
 
 // ── studio (admin) ───────────────────────────────────────────────────────────

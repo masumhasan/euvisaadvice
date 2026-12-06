@@ -36,8 +36,7 @@ export function AcademyNavbar() {
           <Link className="flex items-center gap-space-sm" href={ROUTES.courses}>
             <BrandLogo className="h-8" />
             <span className="font-title-card text-title-card text-text-primary tracking-tight hidden sm:inline-block">
-              EUVisaAdvice{" "}
-              <span className="text-primary font-body-legal text-[0.8125rem] tracking-wider uppercase font-semibold ml-1 px-1.5 py-0.5 rounded bg-gold-subtle-fill border border-gold-hairline">
+              <span className="text-primary font-body-legal text-[0.8125rem] tracking-wider uppercase font-semibold px-1.5 py-0.5 rounded bg-gold-subtle-fill border border-gold-hairline">
                 Academy
               </span>
             </span>

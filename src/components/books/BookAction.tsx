@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
+import { TermsConsent } from "@/components/courses/TermsConsent";
 import { Icon } from "@/components/ui/Icon";
 import { ROUTES } from "@/constants/routes";
 import { useBuy } from "@/components/courses/useShop";
@@ -20,6 +22,7 @@ interface Props {
 
 /** Buy (Stripe checkout), sign-in prompt, or Download PDF, depending on who is looking. */
 export function BookAction({ book, owned, signedIn }: Props) {
+  const [accepted, setAccepted] = useState(false);
   const { buy, busy, error, alreadyOwned } = useBuy("book", book.id);
 
   if (owned || alreadyOwned) {
@@ -41,10 +44,13 @@ export function BookAction({ book, owned, signedIn }: Props) {
   return (
     <div className="flex flex-col gap-1">
       {signedIn ? (
-        <button className={BTN} disabled={busy} onClick={buy} type="button">
-          <Icon className="text-[15px]" name={busy ? "progress_activity" : "lock_open"} />
-          <span>{busy ? "Please wait…" : label}</span>
-        </button>
+        <>
+          {book.priceCents > 0 && <TermsConsent checked={accepted} compact onChange={setAccepted} />}
+          <button className={BTN} disabled={busy || (book.priceCents > 0 && !accepted)} onClick={() => buy(accepted)} type="button">
+            <Icon className="text-[15px]" name={busy ? "progress_activity" : "lock_open"} />
+            <span>{busy ? "Please wait…" : label}</span>
+          </button>
+        </>
       ) : (
         <Link className={BTN} href={`${ROUTES.login}?next=${encodeURIComponent(ROUTES.courses)}`}>
           <Icon className="text-[15px]" name="login" />

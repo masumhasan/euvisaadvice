@@ -30,7 +30,7 @@ export function EnrolledCourseRow({ course }: { course: MyCourse }) {
         className="inline-flex justify-center px-4 py-2 rounded-lg bg-primary hover:bg-gold-hover text-on-primary font-label-interactive text-label-interactive transition-colors"
         href={done ? ROUTES.courseOverview(course.slug) : href}
       >
-        {done ? "Review" : "Continue"}
+        {done ? "Revisit" : "Continue"}
       </Link>
     </div>
   );

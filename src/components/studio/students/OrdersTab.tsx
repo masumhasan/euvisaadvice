@@ -13,7 +13,7 @@ import { useAction } from "../common/useAction";
 
 const LIMIT = 20;
 type Filter = "all" | OrderStatus;
-const FILTERS: Filter[] = ["all", "paid", "pending", "refunded", "failed"];
+const FILTERS: Filter[] = ["all", "paid", "pending", "refunded", "failed", "disputed"];
 
 export function OrdersTab() {
   const [status, setStatus] = useState<Filter>("all");
