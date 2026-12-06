@@ -51,15 +51,12 @@ export function StudioSidebar({
         <div className="flex flex-col flex-1 overflow-y-auto">
           <div className="h-16 px-space-md flex items-center justify-between bg-surface-level-1 border-b border-border-neutral lg:border-none">
             <Link
-              className="flex items-center gap-space-sm"
+              className="flex flex-col items-start gap-1"
               href={ROUTES.studio.dashboard}
               onClick={onClose}
             >
               <BrandLogo className="h-8" />
-              <div className="flex flex-col">
-                <span className="font-title-card text-title-card text-text-primary tracking-tight">EUVisaAdvice</span>
-                <span className="font-label-caps text-label-caps text-primary tracking-widest uppercase">Academy Studio</span>
-              </div>
+              <span className="font-label-caps text-label-caps text-primary tracking-widest uppercase">Academy Studio</span>
             </Link>
             <button
               aria-label="Close Studio Navigation"

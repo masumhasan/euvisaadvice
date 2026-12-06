@@ -19,11 +19,11 @@ export function useBuy(kind: ItemKind, itemId: string) {
   const [error, setError] = useState<string | null>(null);
   const [alreadyOwned, setAlreadyOwned] = useState(false);
 
-  async function buy() {
+  async function buy(acceptedTerms: boolean) {
     setBusy(true);
     setError(null);
     try {
-      const { url } = await api<{ url: string; orderId: string }>("/academy/checkout", { body: { kind, itemId } });
+      const { url } = await api<{ url: string; orderId: string }>("/academy/checkout", { body: { kind, itemId, acceptedTerms } });
       window.location.assign(url);
     } catch (err) {
       if (err instanceof ApiError && err.code === "ALREADY_OWNED") setAlreadyOwned(true);

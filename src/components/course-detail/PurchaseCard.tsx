@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Cover } from "@/components/courses/Cover";
+import { TermsConsent } from "@/components/courses/TermsConsent";
 import { useBuy, useMyEnrollments } from "@/components/courses/useShop";
 import { Icon } from "@/components/ui/Icon";
 import { ROUTES } from "@/constants/routes";
@@ -15,6 +16,7 @@ const CTA =
 
 export function PurchaseCard({ course }: { course: CourseDetail }) {
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [accepted, setAccepted] = useState(false);
   const { data, loading, authed } = useMyEnrollments();
   const { buy, busy, error, alreadyOwned } = useBuy("course", course.id);
 
@@ -59,10 +61,18 @@ export function PurchaseCard({ course }: { course: CourseDetail }) {
                 <span>Continue learning</span>
               </Link>
             ) : authed ? (
-              <button className={CTA} disabled={busy || loading} onClick={buy} type="button">
-                <Icon className="text-[20px]" name={busy ? "progress_activity" : "lock_open"} />
-                <span>{busy ? "Please wait…" : priceCents === 0 ? "Start free course" : "Buy course"}</span>
-              </button>
+              <>
+                {priceCents > 0 && <TermsConsent checked={accepted} onChange={setAccepted} />}
+                <button
+                  className={CTA}
+                  disabled={busy || loading || (priceCents > 0 && !accepted)}
+                  onClick={() => buy(accepted)}
+                  type="button"
+                >
+                  <Icon className="text-[20px]" name={busy ? "progress_activity" : "lock_open"} />
+                  <span>{busy ? "Please wait…" : priceCents === 0 ? "Start free course" : "Buy course"}</span>
+                </button>
+              </>
             ) : (
               <Link className={CTA} href={`${ROUTES.login}?next=${encodeURIComponent(coursePath)}`}>
                 <Icon className="text-[20px]" name="login" />

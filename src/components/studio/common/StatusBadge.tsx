@@ -15,6 +15,7 @@ const STATUS_TONE: Record<string, keyof typeof TONES> = {
   pending: "warning",
   uploaded: "warning",
   failed: "danger",
+  disputed: "danger",
   refunded: "muted",
 };
 

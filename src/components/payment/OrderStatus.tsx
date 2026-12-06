@@ -88,9 +88,11 @@ export function OrderStatus() {
           text={
             order.status === "refunded"
               ? "This order was refunded."
-              : "The payment did not go through and you were not charged. You can try again."
+              : order.status === "disputed"
+                ? "This payment is being reviewed by your bank, so access is paused until it is resolved."
+                : "The payment did not go through and you were not charged. You can try again."
           }
-          title={order.status === "refunded" ? "Order refunded" : "Payment failed"}
+          title={order.status === "refunded" ? "Order refunded" : order.status === "disputed" ? "Payment under review" : "Payment failed"}
           tone="danger"
         />
         {back}

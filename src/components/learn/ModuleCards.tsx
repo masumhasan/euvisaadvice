@@ -33,7 +33,7 @@ function ModuleCard({ module, slug }: { module: LearnModule; slug: string }) {
           className="inline-flex items-center gap-1 font-label-interactive text-label-interactive text-primary hover:underline"
           href={ROUTES.lesson(slug, next.id)}
         >
-          <span>{done === 0 ? "Start module" : done === total ? "Review module" : "Continue module"}</span>
+          <span>{done === 0 ? "Start module" : done === total ? "Revisit module" : "Continue module"}</span>
           <Icon className="text-[16px]" name="arrow_forward" />
         </Link>
       )}
