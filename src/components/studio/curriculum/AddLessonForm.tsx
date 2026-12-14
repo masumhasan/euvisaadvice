@@ -8,14 +8,14 @@ import { INPUT_CLASS, SelectField } from "../forms/Field";
 import type { CurriculumOps } from "./types";
 
 const KINDS: { value: LessonKind; label: string }[] = [
+  { value: "article", label: "Article (text + audio)" },
   { value: "video", label: "Video" },
-  { value: "article", label: "Article" },
-  { value: "quiz", label: "Quiz" },
+  { value: "quiz", label: "Quiz / module check" },
   { value: "assignment", label: "Assignment" },
 ];
 
 export function AddLessonForm({ moduleId, ops }: { moduleId: string; ops: CurriculumOps }) {
-  const [kind, setKind] = useState<LessonKind>("video");
+  const [kind, setKind] = useState<LessonKind>("article");
   const [title, setTitle] = useState("");
 
   async function add(e: React.FormEvent) {
@@ -35,7 +35,7 @@ export function AddLessonForm({ moduleId, ops }: { moduleId: string; ops: Curric
 
   return (
     <form className="flex flex-col sm:flex-row gap-space-xs pt-space-xs" onSubmit={(e) => void add(e)}>
-      <div className="sm:w-40">
+      <div className="sm:w-56">
         <SelectField id={`kind-${moduleId}`} onChange={setKind} options={KINDS} value={kind} />
       </div>
       <input aria-label="New lesson title" className={INPUT_CLASS} maxLength={200} onChange={(e) => setTitle(e.target.value)} placeholder="New lesson title" value={title} />

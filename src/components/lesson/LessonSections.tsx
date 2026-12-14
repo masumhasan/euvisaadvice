@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import { Icon } from "@/components/ui/Icon";
-import { api } from "@/lib/api";
+import { api, mediaUrl } from "@/lib/api";
+import { formatBytes } from "@/lib/studio";
 import { cn } from "@/lib/cn";
 import type { LessonContent } from "@/types/academy";
 import { InlineMarkdown } from "./InlineMarkdown";
 
 /** True when the lesson uses the structured layout (hook, key points, mistake, checklist, sources). */
-export const isStructured = (l: LessonContent): boolean => !!(l.hook || l.points.length || l.mistake || l.checklist.length || l.sources.length);
+export const isStructured = (l: LessonContent): boolean => !!(l.hook || l.points.length || l.mistake || l.checklist.length || l.sources.length || l.downloads.length);
 
 const SAFE_LINK = /^https?:\/\//i;
 
@@ -87,6 +88,24 @@ export function LessonSections({ lesson }: { lesson: LessonContent }) {
       )}
 
       {lesson.checklist.length > 0 && <Checklist key={lesson.id} lesson={lesson} />}
+
+      {lesson.downloads.length > 0 && (
+        <section className="space-y-space-sm">
+          <h3 className="font-title-card text-title-card text-text-primary">Downloads</h3>
+          <ul className="space-y-space-xs">
+            {lesson.downloads.map((d, i) => (
+              <li key={i}>
+                <a className="flex items-center gap-space-sm rounded-lg bg-surface-level-1 hover:bg-surface-level-2 p-space-sm transition-colors" download href={mediaUrl(d.url) ?? undefined}>
+                  <Icon className="text-primary text-[24px]" name="picture_as_pdf" />
+                  <span className="flex-1 font-body-default text-body-default text-text-primary">{d.title}</span>
+                  <span className="font-label-code text-label-code text-text-muted">PDF · {formatBytes(d.size)}</span>
+                  <Icon className="text-text-muted text-[20px]" name="download" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {lesson.sources.length > 0 && (
         <section className="space-y-space-xs border-t border-border-neutral pt-space-md">

@@ -10,6 +10,7 @@ import { api } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import type { LessonContent, LessonSubmission } from "@/types/academy";
 import { nextHref } from "./CompleteBar";
+import { isStructured, LessonSections } from "./LessonSections";
 import { Markdown } from "./Markdown";
 
 /** Instructions, a text answer box, and the instructor's feedback once it is reviewed. Submitting completes the lesson. */
@@ -30,6 +31,7 @@ export function AssignmentLesson({ slug, lesson }: { slug: string; lesson: Lesso
 
   return (
     <div className="max-w-3xl space-y-space-lg">
+      {isStructured(lesson) && <LessonSections lesson={lesson} />}
       <article className="bg-surface-level-1 rounded-xl p-space-xl shadow-xl">
         {lesson.body ? <Markdown>{lesson.body}</Markdown> : <p className="font-body-muted text-body-muted text-text-secondary">No instructions yet.</p>}
       </article>

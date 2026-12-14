@@ -6,6 +6,8 @@ import { admin } from "@/lib/studio";
 import type { AdminLesson } from "@/types/academy";
 import { Field, INPUT_CLASS, Toggle } from "../forms/Field";
 import { PairListEditor, StringListEditor } from "../forms/ListEditors";
+import { AssetUploader } from "../upload/AssetUploader";
+import { DownloadsEditor, type Download } from "./DownloadsEditor";
 import { LessonVideoPicker } from "./LessonVideoPicker";
 import { MarkdownPreview } from "./MarkdownPreview";
 import { QuizEditor } from "./QuizEditor";
@@ -24,6 +26,7 @@ export function LessonEditor({ lesson, ops }: { lesson: AdminLesson; ops: Curric
   const [mistake, setMistake] = useState(lesson.mistake ?? "");
   const [checklist, setChecklist] = useState<string[]>(lesson.checklist ?? []);
   const [sources, setSources] = useState<{ title: string; url: string }[]>(lesson.sources ?? []);
+  const [downloads, setDownloads] = useState<Download[]>(lesson.downloads ?? []);
   const [invalid, setInvalid] = useState<string | null>(null);
 
   async function save() {
@@ -47,6 +50,7 @@ export function LessonEditor({ lesson, ops }: { lesson: AdminLesson; ops: Curric
             mistake: mistake.trim(),
             checklist: clean(checklist),
             sources: sources.filter((s) => s.title.trim() && s.url.trim()).map((s) => ({ title: s.title.trim(), url: s.url.trim() })),
+            downloads: downloads.filter((d) => d.assetId).map((d) => ({ title: d.title.trim() || "Download", assetId: d.assetId })),
           }),
       ...(lesson.kind === "video" ? { assetId } : {}),
       ...(lesson.kind === "article" || lesson.kind === "assignment" ? { audioAssetId } : {}),
@@ -71,7 +75,7 @@ export function LessonEditor({ lesson, ops }: { lesson: AdminLesson; ops: Curric
         Free preview (anyone can open this lesson)
       </label>
       {lesson.kind === "video" && (
-        <Field label="Video file">
+        <Field hint="Audio narration is only available on Article lessons. A lesson's type cannot be changed, so add an Article lesson for audio." label="Video file">
           <LessonVideoPicker assetId={assetId} onChange={setAssetId} />
         </Field>
       )}
@@ -98,12 +102,18 @@ export function LessonEditor({ lesson, ops }: { lesson: AdminLesson; ops: Curric
           <Field hint="Official references; links must start with http(s)://" label="Sources">
             <PairListEditor addLabel="Add source" items={sources} keys={["title", "url"]} labels={["Source title", "https://…"]} onChange={setSources} />
           </Field>
+          <Field hint="PDF files learners can download: templates, checklists, forms (up to 50 MB each)" label="Downloads">
+            <DownloadsEditor items={downloads} onChange={setDownloads} />
+          </Field>
         </div>
       )}
       {lesson.kind !== "quiz" && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-space-md">
           <Field htmlFor={`lb-${lesson._id}`} hint="Markdown supported" label={lesson.kind === "video" ? "Notes" : "Additional content"}>
-            <textarea className={`${INPUT_CLASS} font-mono text-sm`} id={`lb-${lesson._id}`} maxLength={60000} onChange={(e) => setBody(e.target.value)} rows={12} value={body} />
+            <div className="space-y-space-xs">
+              <textarea className={`${INPUT_CLASS} font-mono text-sm`} id={`lb-${lesson._id}`} maxLength={60000} onChange={(e) => setBody(e.target.value)} rows={12} value={body} />
+              <AssetUploader kind="image" label="Insert image" onUploaded={(a) => setBody((b) => `${b}${b && !b.endsWith("\n") ? "\n\n" : ""}![${a.originalName.replace(/\.[^.]+$/, "").replace(/[[\]]/g, "")}](${a.previewUrl})\n`)} />
+            </div>
           </Field>
           <Field label="Preview">
             <div className="bg-surface-level-1 rounded-lg p-space-md min-h-[16rem] max-h-[24rem] overflow-y-auto">

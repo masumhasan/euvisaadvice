@@ -211,6 +211,8 @@ export interface LessonContent {
   mistake: string | null;
   checklist: string[];
   sources: LessonSource[];
+  /** PDF files to save. url is signed and relative: wrap with mediaUrl(). */
+  downloads: { title: string; size: number; url: string }[];
   /** Signed URL for a <video> element; relative, wrap with mediaUrl(). */
   video: { url: string } | null;
   /** Signed URL of the narration, for an <audio> element. */
@@ -304,6 +306,7 @@ export interface AdminLesson {
   mistake?: string;
   checklist?: string[];
   sources?: LessonSource[];
+  downloads?: { title: string; assetId: string }[];
   hasQuiz: boolean;
 }
 

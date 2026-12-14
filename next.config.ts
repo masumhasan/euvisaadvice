@@ -21,6 +21,18 @@ const backendImagePatterns = backend
     ]
   : [];
 
+/** Public R2 domain for academy images (same value as R2_PUBLIC_URL in the backend); next/image must trust it. */
+const r2Public = (() => {
+  try {
+    return process.env.R2_PUBLIC_URL ? new URL(process.env.R2_PUBLIC_URL) : null;
+  } catch {
+    return null;
+  }
+})();
+const r2ImagePatterns = r2Public
+  ? [{ protocol: r2Public.protocol.replace(":", "") as "http" | "https", hostname: r2Public.hostname, pathname: "/academy/images/**" }]
+  : [];
+
 const isDev = process.env.NODE_ENV !== "production";
 
 /**
@@ -46,7 +58,7 @@ const nextConfig: NextConfig = {
   // CSS imports (node_modules lives here, not in the parent).
   turbopack: { root: path.resolve(__dirname) },
   images: {
-    remotePatterns: [{ protocol: "https", hostname: "lh3.googleusercontent.com" }, ...backendImagePatterns, ...localDevPatterns],
+    remotePatterns: [{ protocol: "https", hostname: "lh3.googleusercontent.com" }, ...backendImagePatterns, ...r2ImagePatterns, ...localDevPatterns],
     dangerouslyAllowLocalIP: backendIsLocal,
   },
 };

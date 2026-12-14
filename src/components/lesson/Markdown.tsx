@@ -1,4 +1,5 @@
 import ReactMarkdown, { type Components } from "react-markdown";
+import { mediaUrl } from "@/lib/api";
 
 const COMPONENTS: Components = {
   h1: ({ children }) => <h2 className="font-headline-md text-headline-md text-text-primary mt-space-xl mb-space-sm">{children}</h2>,
@@ -22,6 +23,9 @@ const COMPONENTS: Components = {
   code: ({ children }) => (
     <code className="font-label-code text-[0.875em] bg-surface-level-2 text-primary px-1.5 py-0.5 rounded">{children}</code>
   ),
+  // Studio inserts uploaded images as a path on the API host (or an R2 URL), so relative sources must be resolved.
+  // eslint-disable-next-line @next/next/no-img-element
+  img: ({ src, alt }) => <img alt={alt ?? ""} className="max-w-full h-auto rounded-lg my-space-md" loading="lazy" src={mediaUrl(typeof src === "string" ? src : null) ?? undefined} />,
   pre: ({ children }) => <pre className="overflow-x-auto bg-surface-level-2 p-space-md rounded-lg mb-space-md">{children}</pre>,
 };
 
