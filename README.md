@@ -37,3 +37,5 @@ All academy pages read the backend API (`src/lib/api.ts`, `useApi`, `session.tsx
 ## Deploying
 
 See `mathias_b/DEPLOY.md`.
+
+For Vercel, deploy the backend first, then set the frontend project's Production environment variable `NEXT_PUBLIC_BACKEND_URL` to the live API origin (`https://euvisa-api.vercel.app` until a custom domain is assigned) before deploying. It is embedded at build time; a changed value requires a new deployment. The frontend build intentionally rejects a missing or localhost URL on Vercel.
