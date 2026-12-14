@@ -75,6 +75,7 @@ export async function api<T>(path: string, { method, body, form, auth = "student
     throw new ApiError("Cannot reach the server. Check your connection and try again.", 0);
   }
   if (!res.ok) throw await toError(res);
+  if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
 }
 

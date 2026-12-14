@@ -1,6 +1,17 @@
 import path from "node:path";
 import type { NextConfig } from "next";
 
+if (process.env.VERCEL) {
+  const configuredBackend = process.env.NEXT_PUBLIC_BACKEND_URL;
+  if (!configuredBackend) {
+    throw new Error("NEXT_PUBLIC_BACKEND_URL must be set in Vercel before building the frontend.");
+  }
+  const parsedBackend = new URL(configuredBackend);
+  if (parsedBackend.protocol !== "https:" || ["localhost", "127.0.0.1"].includes(parsedBackend.hostname)) {
+    throw new Error("NEXT_PUBLIC_BACKEND_URL must be an HTTPS production backend URL on Vercel.");
+  }
+}
+
 const backend = (() => {
   try {
     return new URL(process.env.NEXT_PUBLIC_BACKEND_URL ?? "http://localhost:5000");
